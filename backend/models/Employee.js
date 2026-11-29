@@ -1,4 +1,3 @@
-
 const mongoose = require("mongoose");
 
 const employeeSchema = new mongoose.Schema({
@@ -9,6 +8,12 @@ const employeeSchema = new mongoose.Schema({
   salary: { type: Number, required: true, min: 0 },
   date_of_joining: { type: Date, required: true },
   department: { type: String, required: true, trim: true },
+
+  profile_picture: {
+    type: String,
+    default: ""
+  },
+
   user: {
     type: mongoose.Schema.Types.ObjectId,
     ref: "User",

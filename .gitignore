@@ -6,13 +6,10 @@ node_modules/
 logs/
 *.log
 
-uploads/
-!uploads/
-uploads/*
-!uploads/.gitkeep
+**/uploads/*
+!**/uploads/.gitkeep
 
 dist/
 build/
 coverage/
-
 .DS_Store

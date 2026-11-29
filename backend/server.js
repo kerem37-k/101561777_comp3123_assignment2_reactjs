@@ -1,4 +1,3 @@
-
 require("dotenv").config();
 
 const express = require("express");
@@ -17,32 +16,77 @@ const errorHandler = require("./middleware/errorHandler");
 const app = express();
 
 app.use(helmet());
-app.use(cors());
+
+app.use(cors({
+  origin: process.env.CORS_ORIGIN || "http://localhost:3000",
+  methods: ["GET", "POST", "PUT", "DELETE", "OPTIONS"],
+  allowedHeaders: ["Content-Type", "Authorization"]
+}));
+
 app.use(express.json());
 
-if (process.env.VERCEL) {
-  app.use(morgan("combined"));
-} else {
-  const logsDir = path.join(__dirname, "logs");
-  fs.mkdirSync(logsDir, { recursive: true });
+const uploadsDir = path.join(__dirname, "uploads");
 
-  const logStream = fs.createWriteStream(
-    path.join(logsDir, "access.log"),
-    { flags: "a" }
-  );
+fs.mkdirSync(uploadsDir, { recursive: true });
 
-  app.use(morgan("combined", { stream: logStream }));
-}
+app.use(
+  "/uploads",
+  helmet.crossOriginResourcePolicy({
+    policy: "cross-origin"
+  }),
+  express.static(uploadsDir, {
+    dotfiles: "deny",
+    index: false
+  })
+);
 
+// Local application logging
+const logsDir = path.join(__dirname, "logs");
+
+fs.mkdirSync(logsDir, { recursive: true });
+
+const logStream = fs.createWriteStream(
+  path.join(logsDir, "access.log"),
+  { flags: "a" }
+);
+
+morgan.token("safe-url", (req) => {
+  return req.originalUrl.split("?")[0];
+});
+
+app.use(morgan(
+  ":date[iso] :method :safe-url :status :response-time ms",
+  { stream: logStream }
+));
+
+// General API rate limiting
 const limiter = rateLimit({
   windowMs: 15 * 60 * 1000,
   limit: 100,
   standardHeaders: "draft-8",
-  legacyHeaders: false
+  legacyHeaders: false,
+  message: {
+    message: "Too many requests. Please try again later."
+  }
 });
 
 app.use("/api", limiter);
 
+// Login and signup rate limiting
+const authLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  limit: 10,
+  standardHeaders: "draft-8",
+  legacyHeaders: false,
+  message: {
+    message: "Too many authentication attempts. Please try again later."
+  }
+});
+
+app.use("/api/v1/user/login", authLimiter);
+app.use("/api/v1/user/signup", authLimiter);
+
+// MongoDB connection
 let connectionPromise;
 
 async function connectDB() {
@@ -55,24 +99,25 @@ async function connectDB() {
   if (!connectionPromise) {
     connectionPromise = mongoose
       .connect(process.env.MONGODB_URI)
-      .catch((error) => {
+      .finally(() => {
         connectionPromise = null;
-        throw error;
       });
   }
 
   await connectionPromise;
 }
 
+// Health check
 app.get("/health", (req, res) => {
-  res.status(200).json({
-    status: "OK",
-    database: mongoose.connection.readyState === 1
-      ? "connected"
-      : "disconnected"
+  const connected = mongoose.connection.readyState === 1;
+
+  res.status(connected ? 200 : 503).json({
+    status: connected ? "OK" : "ERROR",
+    database: connected ? "connected" : "disconnected"
   });
 });
 
+// Database connection middleware
 app.use("/api/v1", async (req, res, next) => {
   try {
     await connectDB();
@@ -82,23 +127,31 @@ app.use("/api/v1", async (req, res, next) => {
   }
 });
 
+// API routes
 app.use("/api/v1/user", authRoutes);
 app.use("/api/v1/emp", employeeRoutes);
 
+app.use((req, res) => {
+  res.status(404).json({
+    message: "Route not found"
+  });
+});
+
 app.use(errorHandler);
 
-const PORT = process.env.PORT || 8081;
+const PORT = process.env.PORT || 5001;
 
 if (require.main === module) {
   connectDB()
     .then(() => {
       console.log("MongoDB Connected");
+
       app.listen(PORT, () => {
         console.log(`Server running on port ${PORT}`);
       });
     })
-    .catch((error) => {
-      console.error("MongoDB connection failed:", error.message);
+    .catch(() => {
+      console.error("MongoDB connection failed");
       process.exit(1);
     });
 }
