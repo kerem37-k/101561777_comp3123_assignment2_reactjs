@@ -1,0 +1,81 @@
+.navbar {
+  min-height: 70px;
+  background-color: #172b4d !important;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+}
+
+.navbar-brand {
+  font-size: 1.25rem;
+}
+
+.card {
+  border: 1px solid #e1e7ef;
+  border-radius: 12px;
+}
+
+.employee-form-card {
+  max-width: 850px;
+}
+
+.btn-primary {
+  background-color: #2563eb;
+  border-color: #2563eb;
+}
+
+.btn-primary:hover {
+  background-color: #1d4ed8;
+  border-color: #1d4ed8;
+}
+
+.btn {
+  border-radius: 7px;
+  font-weight: 500;
+}
+
+.form-control {
+  min-height: 44px;
+  border-radius: 7px;
+}
+
+.form-control:focus {
+  border-color: #2563eb;
+  box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12);
+}
+
+.form-label {
+  font-weight: 600;
+}
+
+.table th,
+.table td {
+  padding: 14px;
+  vertical-align: middle;
+}
+
+.table th {
+  font-size: 14px;
+}
+
+.card-header {
+  padding: 16px;
+  font-weight: 600;
+}
+
+footer {
+  font-size: 13px;
+}
+
+@media (max-width: 576px) {
+  .navbar-brand {
+    font-size: 1rem;
+  }
+
+  .card {
+    border-radius: 8px;
+  }
+
+  .table th,
+  .table td {
+    padding: 10px;
+  }
+}
